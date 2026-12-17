@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaDesk AI — Customer Support Agent</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold text-slate-900 truncate">NovaDesk AI</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+            Customer Support Agent • Interactive Demo
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl" aria-label="Primary navigation">
+        <button data-tab="chat" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm">
+          <i data-lucide="message-square" class="w-4 h-4"></i> Live Chat
+        </button>
+        <button data-tab="tickets" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="ticket" class="w-4 h-4"></i> Tickets
+          <span id="ticket-badge" class="ml-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">1</span>
+        </button>
+        <button data-tab="kb" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="book-open" class="w-4 h-4"></i> Knowledge Base
+        </button>
+        <button data-tab="code" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="code-2" class="w-4 h-4"></i> Python Code
+        </button>
+      </nav>
+
+      <!-- Mobile Menu Toggle -->
+      <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle navigation menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-2 space-y-1">
+      <button data-tab="chat" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-indigo-50 text-indigo-700">
+        <i data-lucide="message-square" class="w-4 h-4"></i> Live Chat
+      </button>
+      <button data-tab="tickets" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-700 hover:bg-slate-50">
+        <i data-lucide="ticket" class="w-4 h-4"></i> Tickets
+        <span id="ticket-badge-mobile" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">1</span>
+      </button>
+      <button data-tab="kb" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-700 hover:bg-slate-50">
+        <i data-lucide="book-open" class="w-4 h-4"></i> Knowledge Base
+      </button>
+      <button data-tab="code" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-slate-700 hover:bg-slate-50">
+        <i data-lucide="code-2" class="w-4 h-4"></i> Python Code
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- TAB 1: LIVE CHAT -->
+    <section id="panel-chat" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Chat Column -->
+      <div class="lg:col-span-8 flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden h-[calc(100vh-8.5rem)] min-h-[520px]">
+        <!-- Chat Header -->
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 truncate">AI Support Session</p>
+              <p class="text-xs text-slate-500 truncate">In-browser simulation of the Python FastAPI agent</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="escalate-btn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+              <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Escalate</span>
+            </button>
+            <button id="clear-chat-btn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages Feed -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto chat-scroll p-4 sm:p-5 space-y-4"></div>
+
+        <!-- Quick Prompts -->
+        <div class="px-4 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center gap-2 overflow-x-auto">
+          <span class="text-[11px] font-medium text-slate-400 shrink-0 uppercase tracking-wide">Try:</span>
+          <button class="quick-prompt shrink-0 text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">Track order ORD-1042</button>
+          <button class="quick-prompt shrink-0 text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">What is your refund policy?</button>
+          <button class="quick-prompt shrink-0 text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">How do I reset my password?</button>
+          <button class="quick-prompt shrink-0 text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">My order ORD-1088 arrived damaged!</button>
+          <button class="quick-prompt shrink-0 text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">I want to speak to a human</button>
+        </div>
+
+        <!-- Composer -->
+        <form id="chat-form" class="p-3 sm:p-4 border-t border-slate-200 bg-white flex items-end gap-2">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask about an order (e.g. ORD-1042), refund, password, or warranty..."
+            class="flex-1 resize-none rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 max-h-32"
+          ></textarea>
+          <button type="submit" id="send-btn" class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-1.5 transition shrink-0">
+            <span>Send</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right Inspector Column -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <!-- Telemetry Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+              Agent Inspector
+            </h2>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Live Trace</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <p class="text-[11px] text-slate-500 uppercase tracking-wide font-medium">Intent</p>
+              <p id="inspector-intent" class="text-sm font-semibold text-slate-900 mt-1 truncate">waiting_input</p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <p class="text-[11px] text-slate-500 uppercase tracking-wide font-medium">Sentiment</p>
+              <p id="inspector-sentiment" class="text-sm font-semibold text-slate-900 mt-1 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-slate-400"></span> neutral
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <p class="text-[11px] text-slate-500 uppercase tracking-wide font-medium">Tool Calls Executed</p>
+            <div id="inspector-tools" class="space-y-2 text-xs text-slate-500">
+              <div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center">
+                Send a message to inspect tool calls (`lookup_order`, `search_kb`, `create_ticket`).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sample Orders Quick Reference -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <i data-lucide="package" class="w-4 h-4 text-indigo-600"></i>
+              Sample Order IDs
+            </h2>
+            <span class="text-[11px] text-slate-400">Demo data</span>
+          </div>
+          <div id="sample-orders-list" class="space-y-2"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TAB 2: TICKETS -->
+    <section id="panel-tickets" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Support Ticket Queue</h2>
+          <p class="text-sm text-slate-500">Escalated chats and manual tickets appear here automatically.</p>
+        </div>
+        <button id="open-ticket-modal-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center justify-center gap-1.5 transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> New Ticket
+        </button>
+      </div>
+
+      <!-- Ticket Filters -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button data-filter="all" class="ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white transition">All</button>
+        <button data-filter="open" class="ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Open</button>
+        <button data-filter="escalated" class="ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Escalated</button>
+        <button data-filter="resolved" class="ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Resolved</button>
+      </div>
+
+      <!-- Tickets Table -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <th class="py-3 px-4">Ticket</th>
+                <th class="py-3 px-4">Subject</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Priority</th>
+                <th class="py-3 px-4">Sentiment</th>
+                <th class="py-3 px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: KNOWLEDGE BASE -->
+    <section id="panel-kb" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Knowledge Base</h2>
+          <p class="text-sm text-slate-500">Add or edit articles here — the AI chat agent searches them immediately.</p>
+        </div>
+        <button id="open-kb-modal-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center justify-center gap-1.5 transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Article
+        </button>
+      </div>
+
+      <div class="relative max-w-md">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="kb-search-input" type="text" placeholder="Filter articles by title, category, or keyword..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <div id="kb-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: PYTHON CODE -->
+    <section id="panel-code" class="tab-panel hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Python Backend Code (FastAPI)</h2>
+          <p class="text-sm text-slate-500">Run locally at <code class="text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-xs">http://localhost:8000</code> using the included project zip.</p>
+        </div>
+        <button id="copy-code-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium flex items-center justify-center gap-1.5 transition shrink-0">
+          <i data-lucide="copy" class="w-4 h-4"></i> Copy File
+        </button>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-sm">
+        <div class="flex items-center gap-1 px-3 pt-3 border-b border-slate-800 bg-slate-950/60 overflow-x-auto">
+          <button data-file="app.py" class="code-tab px-3.5 py-2 text-xs font-medium rounded-t-lg bg-slate-900 text-indigo-300 border-t border-x border-slate-700">app.py</button>
+          <button data-file="agent.py" class="code-tab px-3.5 py-2 text-xs font-medium rounded-t-lg text-slate-400 hover:text-slate-200">agent.py</button>
+          <button data-file="requirements.txt" class="code-tab px-3.5 py-2 text-xs font-medium rounded-t-lg text-slate-400 hover:text-slate-200">requirements.txt</button>
+        </div>
+        <pre class="p-4 sm:p-5 text-xs sm:text-[13px] leading-relaxed text-slate-100 overflow-x-auto max-h-[540px]"><code id="code-viewer"></code></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Create Ticket -->
+  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-slate-900">Create Support Ticket</h3>
+        <button data-close="ticket-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="ticket-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Customer Name</label>
+          <input id="tkt-customer" type="text" required placeholder="e.g. Aarav Sharma" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Issue Subject</label>
+          <input id="tkt-subject" type="text" required placeholder="Brief description of the issue" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+          <select id="tkt-priority" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="normal">Normal</option>
+            <option value="high">High (Auto-Escalated)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="ticket-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">Create Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add KB Article -->
+  <div id="kb-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-slate-900">Add Knowledge Base Article</h3>
+        <button data-close="kb-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="kb-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+          <input id="kb-category" type="text" required placeholder="e.g. Shipping & Orders" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Article Title</label>
+          <input id="kb-title" type="text" required placeholder="e.g. Express Delivery Cut-off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Keywords (comma-separated)</label>
+          <input id="kb-keywords" type="text" required placeholder="express, same day, fast, urgent" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Answer Content</label>
+          <textarea id="kb-content" rows="3" required placeholder="Write the clear policy or answer the AI agent should use..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="kb-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">Save Article</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Data Store ----------
+    const ORDERS_DB = {
+      'ORD-1042': {
+        order_id: 'ORD-1042',
+        customer: 'Aarav Sharma',
+        item: 'Noise-Canceling Headphones Pro',
+        status: 'In Transit',
+        carrier: 'BlueDart Express',
+        tracking: 'BD90238411',
+        eta: '2 business days',
+        total: '₹6,499'
+      },
+      'ORD-1088': {
+        order_id: 'ORD-1088',
+        customer: 'Priya Nair',
+        item: 'Mechanical Keyboard (75%)',
+        status: 'Delivered',
+        carrier: 'Delhivery',
+        tracking: 'DL44820193',
+        eta: 'Delivered 2 days ago',
+        total: '₹4,250'
+      },
+      'ORD-1105': {
+        order_id: 'ORD-1105',
+        customer: 'Rohan Verma',
+        item: 'USB-C 7-in-1 Hub',
+        status: 'Processing',
+        carrier: 'Pending Assignment',
+        tracking: 'Not yet generated',
+        eta: '4-5 business days',
+        total: '₹1,899'
+      }
+    };
+
+    const INITIAL_KB = [
+      {
+        id: 'kb-01',
+        category: 'Shipping & Orders',
+        title: 'Order Tracking & Delivery Times',
+        keywords: ['track', 'tracking', 'where is', 'order', 'delivery', 'shipping', 'status', 'package', 'delayed'],
+        content: 'Standard shipping takes 3-5 business days and express shipping takes 1-2 business days. Provide your order ID (e.g., ORD-1042) and I can look up the live carrier status and estimated delivery date immediately.'
+      },
+      {
+        id: 'kb-02',
+        category: 'Returns & Refunds',
+        title: '30-Day Return & Refund Policy',
+        keywords: ['refund', 'return', 'money back', 'cancel', 'cancellation', 'exchange', 'damaged', 'broken'],
+        content: 'Items can be returned within 30 days of delivery in unused condition for a full refund to the original payment method. Refunds are processed within 5-7 business days after inspection. Damaged or defective items qualify for free replacement or instant refund once confirmed.'
+      },
+      {
+        id: 'kb-03',
+        category: 'Account & Security',
+        title: 'Password Reset & Login Help',
+        keywords: ['password', 'reset', 'login', 'sign in', 'locked', 'account', '2fa', 'verification', 'email'],
+        content: "To reset your password, click 'Forgot Password' on the login screen and enter your registered email address. The reset link expires after 30 minutes. If you are locked out after 5 failed attempts, wait 15 minutes or ask me to open a security unlock ticket."
+      },
+      {
+        id: 'kb-04',
+        category: 'Billing & Payments',
+        title: 'Payment Methods & Invoices',
+        keywords: ['billing', 'invoice', 'receipt', 'payment', 'card', 'charged', 'double', 'upi', 'subscription'],
+        content: 'We accept major credit/debit cards, UPI, and net banking. Invoices are emailed automatically after checkout and can be downloaded from Account > Orders. If you see a duplicate charge, it is usually a pending authorization that clears within 3-5 business days.'
+      },
+      {
+        id: 'kb-05',
+        category: 'Warranty & Repairs',
+        title: '1-Year Limited Warranty',
+        keywords: ['warranty', 'guarantee', 'repair', 'defective', 'malfunction', 'replacement'],
+        content: 'All hardware products include a 1-year limited warranty covering manufacturing defects. Accidental damage is not covered. To initiate a claim, share your order ID and a brief description of the issue.'
+      },
+      {
+        id: 'kb-06',
+        category: 'Support Hours',
+        title: 'Human Agent Escalation Hours',
+        keywords: ['human', 'agent', 'representative', 'manager', 'call', 'phone', 'hours', 'live support', 'escalate'],
+        content: 'Our AI assistant is available 24/7. Human specialists are available Monday to Saturday, 9:00 AM to 8:00 PM IST. I can escalate your chat and create a priority ticket so the next available specialist follows up.'
+      }
+    ];
+
+    const PYTHON_FILES = {
+      'app.py': `"""FastAPI web server for the NovaDesk AI Customer Support Agent."""
+from pathlib import Path
+from typing import List, Optional
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from agent import ORDERS_DB, SupportAgent
+
+app = FastAPI(title="NovaDesk AI Customer Support Agent", version="1.0.0")
+agent = SupportAgent()
+BASE_DIR = Path(__file__).parent
+
+class ChatRequest(BaseModel):
+    message: str
+    customer: Optional[str] = "Web Visitor"
+
+class TicketCreateRequest(BaseModel):
+    subject: str
+    priority: str = "normal"
+    customer: str = "Web Visitor"
+
+class TicketStatusUpdate(BaseModel):
+    status: str
+
+@app.get("/")
+def serve_ui():
+    return FileResponse(BASE_DIR / "index.html")
+
+@app.post("/api/chat")
+def chat(req: ChatRequest):
+    if not req.message.strip():
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    return agent.respond(req.message.strip(), customer=req.customer or "Web Visitor")
+
+@app.get("/api/orders/{order_id}")
+def get_order(order_id: str):
+    order = agent.lookup_order(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    return order
+
+@app.get("/api/tickets")
+def list_tickets():
+    return agent.tickets
+
+@app.post("/api/tickets")
+def create_ticket(req: TicketCreateRequest):
+    return agent.create_ticket(req.subject, priority=req.priority, customer=req.customer)
+
+@app.patch("/api/tickets/{ticket_id}")
+def update_ticket_status(ticket_id: str, req: TicketStatusUpdate):
+    for ticket in agent.tickets:
+        if ticket["id"] == ticket_id:
+            ticket["status"] = req.status
+            return ticket
+    raise HTTPException(status_code=404, detail="Ticket not found.")`,
+
+      'agent.py': `"""AI Customer Support Agent Engine (Gemini API + Offline Tool Fallback)."""
+import json, os, re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+class SupportAgent:
+    def __init__(self, kb_path: Path = Path(__file__).parent / "knowledge_base.json"):
+        self.kb = json.loads(kb_path.read_text(encoding="utf-8")) if kb_path.exists() else []
+        self.tickets: List[Dict[str, Any]] = []
+        self._ticket_counter = 202
+        self._gemini_client = self._init_gemini()
+
+    def _init_gemini(self):
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            return None
+        from google import genai
+        return genai.Client(api_key=api_key)
+
+    def lookup_order(self, order_id: str) -> Optional[Dict[str, Any]]:
+        return ORDERS_DB.get(order_id.upper())
+
+    def search_kb(self, query: str, top_k: int = 2) -> List[Dict[str, Any]]:
+        q_lower = query.lower()
+        q_tokens = set(re.findall(r"[a-z0-9]+", q_lower))
+        scored = []
+        for article in self.kb:
+            keywords = {k.lower() for k in article.get("keywords", [])}
+            score = sum(4 if " " in kw and kw in q_lower else 3 for kw in keywords if kw in q_lower)
+            score += len(q_tokens & set(re.findall(r"[a-z0-9]+", article.get("title", "").lower())))
+            if score > 0:
+                scored.append((score, article))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        return [item[1] for item in scored[:top_k]]
+
+    def respond(self, message: str, customer: str = "Web Visitor") -> Dict[str, Any]:
+        order_match = re.search(r"\\bORD-\\d{4}\\b", message.upper())
+        order_data = self.lookup_order(order_match.group(0)) if order_match else None
+        kb_hits = self.search_kb(message, top_k=2)
+        # Call Gemini with retrieved context, or fall back to deterministic response.
+        # Full source is bundled in support_agent_project.zip.`,
+
+      'requirements.txt': `fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.10.4
+google-genai==1.0.0
+python-dotenv==1.0.1`
+    };
+
+    const POSITIVE_WORDS = ['thanks', 'thank you', 'great', 'awesome', 'helpful', 'love', 'perfect', 'appreciate'];
+    const NEGATIVE_WORDS = ['angry', 'terrible', 'worst', 'broken', 'damaged', 'scam', 'fraud', 'furious', 'unacceptable', 'late', 'delay', 'delayed', 'hate', 'charged twice', 'wrong', 'missing'];
+
+    let state = {
+      activeTab: 'chat',
+      ticketFilter: 'all',
+      activeCodeFile: 'app.py',
+      ticketCounter: 202,
+      kb: INITIAL_KB.map(a => ({ ...a, keywords: [...a.keywords] })),
+      tickets: [
+        {
+          id: 'TKT-201',
+          customer: 'Aarav Sharma',
+          subject: 'Delivery update request for ORD-1042',
+          priority: 'normal',
+          status: 'open',
+          sentiment: 'neutral',
+          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ],
+      messages: []
+    };
+
+    // Load saved KB / tickets safely
+    try {
+      const savedKb = localStorage.getItem('novadesk_kb');
+      if (savedKb) state.kb = JSON.parse(savedKb);
+    } catch (_) {}
+
+    function saveKbSafely() {
+      try {
+        localStorage.setItem('novadesk_kb', JSON.stringify(state.kb));
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+      el.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-opacity duration-300`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+    }
+
+    // ---------- Agent Engine (Mirrors agent.py) ----------
+    function analyzeSentiment(text) {
+      const t = text.toLowerCase();
+      const neg = NEGATIVE_WORDS.filter(w => t.includes(w)).length;
+      const pos = POSITIVE_WORDS.filter(w => t.includes(w)).length;
+      if (neg > pos) return 'negative';
+      if (pos > neg) return 'positive';
+      return 'neutral';
+    }
+
+    function detectIntent(text, hasOrder) {
+      const t = text.toLowerCase();
+      if (['human', 'agent', 'representative', 'manager', 'escalate', 'person'].some(w => t.includes(w))) return 'human_escalation';
+      if (['refund', 'return', 'damaged', 'broken', 'exchange', 'cancel'].some(w => t.includes(w))) return 'refund_or_return';
+      if (hasOrder || ['track', 'order', 'shipping', 'delivery', 'package', 'status'].some(w => t.includes(w))) return 'order_tracking';
+      if (['password', 'login', 'reset', 'locked', '2fa', 'account'].some(w => t.includes(w))) return 'account_access';
+      if (['bill', 'invoice', 'charged', 'double', 'payment', 'receipt'].some(w => t.includes(w))) return 'billing';
+      if (['warranty', 'repair', 'defective'].some(w => t.includes(w))) return 'warranty';
+      return 'general_inquiry';
+    }
+
+    function searchKB(query, topK = 2) {
+      const qLower = query.toLowerCase();
+      const qTokens = new Set((qLower.match(/[a-z0-9]+/g) || []).filter(t => t.length > 2));
+      const scored = [];
+      for (const art of state.kb) {
+        let score = 0;
+        for (const kw of art.keywords) {
+          const k = kw.toLowerCase().trim();
+          if (!k) continue;
+          if (k.includes(' ') && qLower.includes(k)) score += 4;
+          else if (qTokens.has(k) || qLower.includes(k)) score += 3;
+        }
+        const docTokens = new Set((`${art.title} ${art.content}`.toLowerCase().match(/[a-z0-9]+/g) || []));
+        for (const tok of qTokens) {
+          if (docTokens.has(tok)) score += 1;
+        }
+        if (score > 0) scored.push({ score, art });
+      }
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, topK).map(x => x.art);
+    }
+
+    function createTicket(subject, priority = 'normal', sentiment = 'neutral', customer = 'Web Visitor') {
+      const ticket = {
+        id: `TKT-${state.ticketCounter++}`,
+        customer,
+        subject: subject.slice(0, 120),
+        priority,
+        status: priority === 'high' ? 'escalated' : 'open',
+        sentiment,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      state.tickets.unshift(ticket);
+      renderTickets();
+      updateTicketBadges();
+      return ticket;
+    }
+
+    function runAgent(message) {
+      const toolCalls = [];
+      const sentiment = analyzeSentiment(message);
+      const orderMatch = message.toUpperCase().match(/\bORD-\d{4}\b/);
+      let orderData = null;
+
+      if (orderMatch) {
+        const oid = orderMatch[0];
+        orderData = ORDERS_DB[oid] || null;
+        toolCalls.push({
+          tool: 'lookup_order',
+          detail: orderData ? `${oid} → ${orderData.status} (${orderData.carrier})` : `${oid} → not found`,
+          ok: !!orderData
+        });
+      }
+
+      const intent = detectIntent(message, !!orderData);
+      const kbHits = searchKB(message, 2);
+      if (kbHits.length > 0) {
+        toolCalls.push({
+          tool: 'search_kb',
+          detail: `${kbHits.length} match${kbHits.length > 1 ? 'es' : ''}: ${kbHits.map(h => h.title).join(', ')}`,
+          ok: true
+        });
+      }
+
+      let ticket = null;
+      const urgentProblem = sentiment === 'negative' && ['damaged', 'broken', 'fraud', 'charged twice', 'wrong'].some(w => message.toLowerCase().includes(w));
+      if (intent === 'human_escalation' || urgentProblem) {
+        ticket = createTicket(message, 'high', sentiment, orderData ? orderData.customer : 'Web Visitor');
+        toolCalls.push({
+          tool: 'create_ticket',
+          detail: `Created ${ticket.id} (priority: high)`,
+          ok: true
+        });
+      }
+
+      let reply = '';
+      if (orderData && ticket) {
+        reply = `I'm really sorry about the issue with <strong>${escapeHtml(orderData.order_id)}</strong> (${escapeHtml(orderData.item)}). I've created priority ticket <strong>${escapeHtml(ticket.id)}</strong> and flagged your order for immediate replacement or refund review. Our specialists respond Mon–Sat, 9:00 AM–8:00 PM IST.`;
+      } else if (orderData) {
+        reply = `Here is the latest update for <strong>${escapeHtml(orderData.order_id)}</strong> (${escapeHtml(orderData.item)}):<br>• Status: <strong>${escapeHtml(orderData.status)}</strong><br>• Carrier: ${escapeHtml(orderData.carrier)} (Tracking: <code class="bg-slate-100 px-1 rounded text-xs">${escapeHtml(orderData.tracking)}</code>)<br>• ETA: ${escapeHtml(orderData.eta)}`;
+      } else if (ticket) {
+        reply = `I've created priority ticket <strong>${escapeHtml(ticket.id)}</strong> and escalated your conversation to a human specialist (available Mon–Sat, 9:00 AM–8:00 PM IST). You can track or update it in the <strong>Tickets</strong> tab.`;
+      } else if (kbHits.length > 0) {
+        const top = kbHits[0];
+        reply = `Based on <strong>${escapeHtml(top.title)}</strong>:<br>${escapeHtml(top.content)}`;
+      } else {
+        reply = `I'm happy to help! Try asking me to track a sample order (like <code class="bg-slate-100 px-1 rounded text-xs">ORD-1042</code>), ask about returns or warranties, reset a password, or escalate to a human specialist.`;
+      }
+
+      return { reply, intent, sentiment, toolCalls, ticket };
+    }
+
+    // ---------- Rendering ----------
+    function renderWelcome() {
+      state.messages = [
+        {
+          id: 'msg-welcome',
+          role: 'assistant',
+          html: `Hi! I'm <strong>NovaDesk AI</strong>, your automated customer support agent. I can look up orders, search the live Knowledge Base, analyze sentiment, and escalate urgent issues to human tickets.<br><span class="text-xs text-slate-500 mt-1 inline-block">Try one of the quick prompts below or type your own question.</span>`,
+          meta: { intent: 'greeting', sentiment: 'positive', toolCalls: [] },
+          feedback: null
+        }
+      ];
+      renderMessages();
+      updateInspector({ intent: 'waiting_input', sentiment: 'neutral', toolCalls: [] });
+    }
+
+    function renderMessages() {
+      const feed = document.getElementById('chat-messages');
+      feed.innerHTML = state.messages.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-4 py-2.5 text-sm shadow-sm leading-relaxed">
+                ${escapeHtml(m.text)}
+              </div>
+            </div>
+          `;
+        }
+        const toolsHtml = (m.meta && m.meta.toolCalls && m.meta.toolCalls.length)
+          ? `<div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-slate-100">
+              ${m.meta.toolCalls.map(t => `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium"><i data-lucide="wrench" class="w-3 h-3"></i>${escapeHtml(t.tool)}</span>`).join('')}
+            </div>`
+          : '';
+        const upActive = m.feedback === 'up' ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100';
+        const downActive = m.feedback === 'down' ? 'text-rose-600 bg-rose-50' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100';
+        return `
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+            </div>
+            <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-4 py-3 text-sm text-slate-800 shadow-sm leading-relaxed">
+              <div>${m.html}</div>
+              ${toolsHtml}
+              <div class="flex items-center gap-1 mt-2">
+                <button data-fb="up" data-id="${m.id}" class="fb-btn p-1 rounded-md transition ${upActive}" title="Helpful"><i data-lucide="thumbs-up" class="w-3.5 h-3.5"></i></button>
+                <button data-fb="down" data-id="${m.id}" class="fb-btn p-1 rounded-md transition ${downActive}" title="Not helpful"><i data-lucide="thumbs-down" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      feed.scrollTop = feed.scrollHeight;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateInspector({ intent, sentiment, toolCalls }) {
+      document.getElementById('inspector-intent').textContent = intent;
+      const sentColor = sentiment === 'positive' ? 'bg-emerald-500' : sentiment === 'negative' ? 'bg-rose-500' : 'bg-amber-400';
+      document.getElementById('inspector-sentiment').innerHTML = `<span class="w-2 h-2 rounded-full ${sentColor}"></span> ${escapeHtml(sentiment)}`;
+
+      const toolsEl = document.getElementById('inspector-tools');
+      if (!toolCalls || toolCalls.length === 0) {
+        toolsEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-slate-500">No tools invoked on the last turn.</div>`;
+      } else {
+        toolsEl.innerHTML = toolCalls.map(t => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2">
+            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${t.ok ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+            <div class="min-w-0">
+              <p class="font-mono text-[11px] font-semibold text-indigo-700">${escapeHtml(t.tool)}()</p>
+              <p class="text-xs text-slate-600 break-words">${escapeHtml(t.detail)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderSampleOrders() {
+      const container = document.getElementById('sample-orders-list');
+      container.innerHTML = Object.values(ORDERS_DB).map(o => {
+        const badge = o.status === 'Delivered' ? 'bg-emerald-50 text-emerald-700' : o.status === 'In Transit' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700';
+        return `
+          <button data-order="${o.order_id}" class="order-chip w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-900">${o.order_id}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(o.item)}</p>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${badge}">${escapeHtml(o.status)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateTicketBadges() {
+      const activeCount = state.tickets.filter(t => t.status !== 'resolved').length;
+      document.getElementById('ticket-badge').textContent = activeCount;
+      document.getElementById('ticket-badge-mobile').textContent = activeCount;
+    }
+
+    function renderTickets() {
+      const tbody = document.getElementById('tickets-tbody');
+      const filtered = state.ticketFilter === 'all'
+        ? state.tickets
+        : state.tickets.filter(t => t.status === state.ticketFilter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-sm text-slate-500">No tickets match this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const prioBadge = t.priority === 'high' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700';
+        const sentBadge = t.sentiment === 'negative' ? 'text-rose-600' : t.sentiment === 'positive' ? 'text-emerald-600' : 'text-slate-500';
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700 whitespace-nowrap">${escapeHtml(t.id)}</td>
+            <td class="py-3 px-4 text-slate-900 font-medium max-w-xs truncate">${escapeHtml(t.subject)}</td>
+            <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(t.customer)}</td>
+            <td class="py-3 px-4 whitespace-nowrap"><span class="text-xs font-medium px-2 py-0.5 rounded-full ${prioBadge}">${escapeHtml(t.priority)}</span></td>
+            <td class="py-3 px-4 text-xs font-medium capitalize ${sentBadge}">${escapeHtml(t.sentiment)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <select data-tkt-id="${t.id}" class="ticket-status-select rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="open" ${t.status === 'open' ? 'selected' : ''}>Open</option>
+                <option value="escalated" ${t.status === 'escalated' ? 'selected' : ''}>Escalated</option>
+                <option value="resolved" ${t.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      updateTicketBadges();
+    }
+
+    function renderKB() {
+      const q = (document.getElementById('kb-search-input').value || '').toLowerCase().trim();
+      const filtered = q
+        ? state.kb.filter(a =>
+            a.title.toLowerCase().includes(q) ||
+            a.category.toLowerCase().includes(q) ||
+            a.content.toLowerCase().includes(q) ||
+            a.keywords.some(k => k.toLowerCase().includes(q))
+          )
+        : state.kb;
+
+      const grid = document.getElementById('kb-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">No articles found matching your search.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(a => `
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${escapeHtml(a.category)}</span>
+              <button data-del-kb="${a.id}" class="del-kb-btn p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete article">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-900 mb-1.5">${escapeHtml(a.title)}</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(a.content)}</p>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-2 border-t border-slate-100">
+            ${a.keywords.slice(0, 5).map(k => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(k)}</span>`).join('')}
+          </div>
+        </article>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCode() {
+      document.getElementById('code-viewer').textContent = PYTHON_FILES[state.activeCodeFile] || '';
+    }
+
+    // ---------- Interaction Handlers ----------
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        const isMobile = btn.closest('#mobile-nav') !== null;
+        if (isMobile) {
+          btn.className = `nav-tab w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50'}`;
+        } else {
+          btn.className = `nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${isActive ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        }
+      });
+
+      document.getElementById('mobile-nav').classList.add('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleUserSend(text) {
+      const clean = text.trim();
+      if (!clean) return;
+
+      state.messages.push({ id: `u-${Date.now()}`, role: 'user', text: clean });
+      renderMessages();
+
+      const input = document.getElementById('chat-input');
+      input.value = '';
+      input.style.height = 'auto';
+
+      // Show typing indicator
+      const feed = document.getElementById('chat-messages');
+      const typing = document.createElement('div');
+      typing.id = 'typing-indicator';
+      typing.className = 'flex items-start gap-2.5';
+      typing.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-slate-400 typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-slate-400 typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-slate-400 typing-dot"></span>
+        </div>`;
+      feed.appendChild(typing);
+      feed.scrollTop = feed.scrollHeight;
+      if (window.lucide) lucide.createIcons();
+
+      setTimeout(() => {
+        const el = document.getElementById('typing-indicator');
+        if (el) el.remove();
+        const result = runAgent(clean);
+        state.messages.push({
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          html: result.reply,
+          meta: { intent: result.intent, sentiment: result.sentiment, toolCalls: result.toolCalls },
+          feedback: null
+        });
+        renderMessages();
+        updateInspector(result);
+        if (result.ticket) {
+          showToast(`Escalated! Created ${result.ticket.id}`, 'success');
+        }
+      }, 380);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard', 'success')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied to clipboard', 'success'); }
+      catch (_) { showToast('Copy failed — select text manually', 'error'); }
+      ta.remove();
+    }
+
+    // ---------- Event Listeners ----------
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('mobile-nav').classList.toggle('hidden');
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      handleUserSend(document.getElementById('chat-input').value);
+    });
+
+    document.getElementById('chat-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleUserSend(e.target.value);
+      }
+    });
+
+    document.getElementById('chat-input').addEventListener('input', e => {
+      e.target.style.height = 'auto';
+      e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+    });
+
+    document.querySelectorAll('.quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => handleUserSend(btn.textContent));
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', () => {
+      renderWelcome();
+      showToast('Chat reset');
+    });
+
+    document.getElementById('escalate-btn').addEventListener('click', () => {
+      handleUserSend('I want to speak to a human agent');
+    });
+
+    document.getElementById('sample-orders-list').addEventListener('click', e => {
+      const btn = e.target.closest('.order-chip');
+      if (btn) handleUserSend(`Track order ${btn.dataset.order}`);
+    });
+
+    document.getElementById('chat-messages').addEventListener('click', e => {
+      const btn = e.target.closest('.fb-btn');
+      if (!btn) return;
+      const msg = state.messages.find(m => m.id === btn.dataset.id);
+      if (msg) {
+        msg.feedback = msg.feedback === btn.dataset.fb ? null : btn.dataset.fb;
+        renderMessages();
+        showToast(msg.feedback === 'up' ? 'Thanks for the feedback!' : 'Feedback recorded');
+      }
+    });
+
+    document.querySelectorAll('.ticket-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ticketFilter = btn.dataset.filter;
+        document.querySelectorAll('.ticket-filter').forEach(b => {
+          b.className = b.dataset.filter === state.ticketFilter
+            ? 'ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white transition'
+            : 'ticket-filter px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
+        });
+        renderTickets();
+      });
+    });
+
+    document.getElementById('tickets-tbody').addEventListener('change', e => {
+      const sel = e.target.closest('.ticket-status-select');
+      if (!sel) return;
+      const tkt = state.tickets.find(t => t.id === sel.dataset.tktId);
+      if (tkt) {
+        tkt.status = sel.value;
+        renderTickets();
+        showToast(`${tkt.id} updated to ${sel.value}`, 'success');
+      }
+    });
+
+    document.getElementById('open-ticket-modal-btn').addEventListener('click', () => openModal('ticket-modal'));
+    document.getElementById('open-kb-modal-btn').addEventListener('click', () => openModal('kb-modal'));
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.getElementById('ticket-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const customer = document.getElementById('tkt-customer').value.trim();
+      const subject = document.getElementById('tkt-subject').value.trim();
+      const priority = document.getElementById('tkt-priority').value;
+      const t = createTicket(subject, priority, 'neutral', customer);
+      e.target.reset();
+      closeModal('ticket-modal');
+      showToast(`Created ${t.id}`, 'success');
+    });
+
+    document.getElementById('kb-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const category = document.getElementById('kb-category').value.trim();
+      const title = document.getElementById('kb-title').value.trim();
+      const keywords = document.getElementById('kb-keywords').value.split(',').map(s => s.trim()).filter(Boolean);
+      const content = document.getElementById('kb-content').value.trim();
+      state.kb.unshift({ id: `kb-${Date.now()}`, category, title, keywords, content });
+      saveKbSafely();
+      renderKB();
+      e.target.reset();
+      closeModal('kb-modal');
+      showToast('Knowledge base article added', 'success');
+    });
+
+    document.getElementById('kb-grid').addEventListener('click', e => {
+      const btn = e.target.closest('.del-kb-btn');
+      if (!btn) return;
+      state.kb = state.kb.filter(a => a.id !== btn.dataset.delKb);
+      saveKbSafely();
+      renderKB();
+      showToast('Article deleted');
+    });
+
+    document.getElementById('kb-search-input').addEventListener('input', renderKB);
+
+    document.querySelectorAll('.code-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeCodeFile = btn.dataset.file;
+        document.querySelectorAll('.code-tab').forEach(b => {
+          b.className = b.dataset.file === state.activeCodeFile
+            ? 'code-tab px-3.5 py-2 text-xs font-medium rounded-t-lg bg-slate-900 text-indigo-300 border-t border-x border-slate-700'
+            : 'code-tab px-3.5 py-2 text-xs font-medium rounded-t-lg text-slate-400 hover:text-slate-200';
+        });
+        renderCode();
+      });
+    });
+
+    document.getElementById('copy-code-btn').addEventListener('click', () => {
+      copyTextSafe(PYTHON_FILES[state.activeCodeFile] || '');
+    });
+
+    // ---------- Initialize ----------
+    renderWelcome();
+    renderSampleOrders();
+    renderTickets();
+    renderKB();
+    renderCode();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>

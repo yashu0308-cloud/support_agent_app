@@ -1,0 +1,44 @@
+[
+  {
+    "id": "kb-01",
+    "category": "Shipping & Orders",
+    "title": "Order Tracking & Delivery Times",
+    "keywords": ["track", "tracking", "where is", "order", "delivery", "shipping", "status", "package", "delayed"],
+    "content": "Standard shipping takes 3-5 business days and express shipping takes 1-2 business days. Provide your order ID (e.g., ORD-1042) and I can look up the live carrier status and estimated delivery date immediately."
+  },
+  {
+    "id": "kb-02",
+    "category": "Returns & Refunds",
+    "title": "30-Day Return & Refund Policy",
+    "keywords": ["refund", "return", "money back", "cancel", "cancellation", "exchange", "damaged", "broken"],
+    "content": "Items can be returned within 30 days of delivery in unused condition for a full refund to the original payment method. Refunds are processed within 5-7 business days after inspection. Damaged or defective items qualify for free replacement or instant refund once confirmed."
+  },
+  {
+    "id": "kb-03",
+    "category": "Account & Security",
+    "title": "Password Reset & Login Help",
+    "keywords": ["password", "reset", "login", "sign in", "locked", "account", "2fa", "verification", "email"],
+    "content": "To reset your password, click 'Forgot Password' on the login screen and enter your registered email address. The reset link expires after 30 minutes. If you are locked out after 5 failed attempts, wait 15 minutes or ask me to open a security unlock ticket."
+  },
+  {
+    "id": "kb-04",
+    "category": "Billing & Payments",
+    "title": "Payment Methods & Invoices",
+    "keywords": ["billing", "invoice", "receipt", "payment", "card", "charged", "double", "upi", "subscription"],
+    "content": "We accept major credit/debit cards, UPI, and net banking. Invoices are emailed automatically after checkout and can be downloaded from Account > Orders. If you see a duplicate charge, it is usually a pending authorization that clears within 3-5 business days."
+  },
+  {
+    "id": "kb-05",
+    "category": "Warranty & Repairs",
+    "title": "1-Year Limited Warranty",
+    "keywords": ["warranty", "guarantee", "repair", "defective", "malfunction", "replacement"],
+    "content": "All hardware products include a 1-year limited warranty covering manufacturing defects. Accidental damage is not covered. To initiate a claim, share your order ID and a brief description of the issue."
+  },
+  {
+    "id": "kb-06",
+    "category": "Support Hours",
+    "title": "Human Agent Escalation Hours",
+    "keywords": ["human", "agent", "representative", "manager", "call", "phone", "hours", "live support", "escalate"],
+    "content": "Our AI assistant is available 24/7. Human specialists are available Monday to Saturday, 9:00 AM to 8:00 PM IST. I can escalate your chat and create a priority ticket so the next available specialist follows up."
+  }
+]
